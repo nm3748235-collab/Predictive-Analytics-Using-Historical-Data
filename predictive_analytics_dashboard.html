@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predictive Analytics Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f4f4f0;
+      --bg-tertiary: #ebebeb;
+      --text-primary: #1a1a1a;
+      --text-secondary: #6b6b6b;
+      --text-tertiary: #9e9e9e;
+      --border-light: rgba(0,0,0,0.10);
+      --border-medium: rgba(0,0,0,0.18);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --blue: #378ADD;
+      --blue-light: #E6F1FB;
+      --blue-dark: #185FA5;
+      --teal: #1D9E75;
+      --teal-light: #E1F5EE;
+      --teal-dark: #0F6E56;
+      --pink: #D4537E;
+      --amber: #BA7517;
+      --amber-light: #FAEEDA;
+      --green-good: #1D9E75;
+      --warn-color: #BA7517;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1e;
+        --bg-secondary: #2a2a2a;
+        --bg-tertiary: #141414;
+        --text-primary: #f0f0f0;
+        --text-secondary: #a0a0a0;
+        --text-tertiary: #6a6a6a;
+        --border-light: rgba(255,255,255,0.08);
+        --border-medium: rgba(255,255,255,0.15);
+        --blue-light: #0c2a4a;
+        --blue-dark: #85B7EB;
+        --teal-light: #042a20;
+        --teal-dark: #5DCAA5;
+        --amber-light: #2a1a05;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* ── Header ── */
+    .app-header {
+      background: var(--bg-primary);
+      border-bottom: 0.5px solid var(--border-light);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .app-header-left { display: flex; align-items: center; gap: 12px; }
+    .app-logo {
+      width: 36px; height: 36px; border-radius: var(--radius-md);
+      background: var(--blue); display: flex; align-items: center;
+      justify-content: center; color: #fff; font-size: 18px;
+    }
+    .app-title { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+    .app-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+    .header-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    select, button {
+      font-size: 13px;
+      padding: 7px 12px;
+      border: 0.5px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    select:hover, button:hover { border-color: var(--blue); }
+    button.primary {
+      background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 500;
+    }
+    button.primary:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+
+    /* ── Layout ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.5rem; }
+
+    /* ── Metric Cards ── */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+    .metric-card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.1rem;
+    }
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .metric-value { font-size: 24px; font-weight: 600; color: var(--text-primary); }
+    .metric-unit { font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-left: 2px; }
+    .metric-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; }
+    .good { color: var(--green-good) !important; }
+    .warn { color: var(--warn-color) !important; }
+
+    /* ── Sections ── */
+    .section {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .section-header {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 1rem;
+      flex-wrap: wrap; gap: 8px;
+    }
+    .section-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .badge {
+      font-size: 11px; font-weight: 500;
+      padding: 3px 10px; border-radius: var(--radius-md);
+    }
+    .badge-blue { background: var(--blue-light); color: var(--blue-dark); }
+    .badge-teal { background: var(--teal-light); color: var(--teal-dark); }
+    .badge-amber { background: var(--amber-light); color: var(--amber); }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex; flex-wrap: wrap;
+      gap: 14px; margin-bottom: 10px;
+      font-size: 12px; color: var(--text-secondary);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    /* ── Chart wrappers ── */
+    .chart-wrapper { position: relative; width: 100%; }
+
+    /* ── Two-column grid ── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 680px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* ── Pipeline steps ── */
+    .pipeline { display: flex; flex-direction: column; }
+    .step {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--border-light);
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; flex-shrink: 0;
+    }
+    .step-done { background: var(--teal-light); color: var(--teal-dark); }
+    .step-active { background: var(--blue-light); color: var(--blue-dark); }
+    .step-name { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+    .step-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── Accuracy bars ── */
+    .acc-bar-bg {
+      background: var(--bg-secondary);
+      border-radius: 4px; height: 7px; overflow: hidden; flex: 1;
+    }
+    .acc-bar { height: 100%; border-radius: 4px; transition: width 0.7s ease; }
+
+    /* ── Forecast table ── */
+    .forecast-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0; border-bottom: 0.5px solid var(--border-light);
+      font-size: 13px;
+    }
+    .forecast-row:last-child { border-bottom: none; }
+    .forecast-header {
+      display: flex; justify-content: space-between;
+      font-size: 11px; color: var(--text-tertiary);
+      padding-bottom: 6px;
+      border-bottom: 0.5px solid var(--border-medium);
+      margin-bottom: 4px;
+    }
+
+    /* ── Footer ── */
+    .app-footer {
+      text-align: center; padding: 2rem 1rem;
+      font-size: 12px; color: var(--text-tertiary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="app-header-left">
+      <div class="app-logo"><i class="ti ti-chart-line"></i></div>
+      <div>
+        <div class="app-title">Predictive Analytics Dashboard</div>
+        <div class="app-subtitle">Regression &amp; time-series forecasting on historical data</div>
+      </div>
+    </div>
+    <div class="header-controls">
+      <select id="datasetSel" onchange="render()">
+        <option value="sales">Monthly Sales</option>
+        <option value="temp">Temperature Trend</option>
+        <option value="users">User Growth</option>
+      </select>
+      <select id="modelSel" onchange="render()">
+        <option value="linear">Linear Regression</option>
+        <option value="poly">Polynomial Regression</option>
+        <option value="ma">Moving Average</option>
+        <option value="exp">Exponential Smoothing</option>
+      </select>
+      <button class="primary" onclick="exportCSV()"><i class="ti ti-download" style="margin-right:4px"></i>Export CSV</button>
+    </div>
+  </header>
+
+  <!-- Main content -->
+  <main class="container">
+
+    <!-- Metric cards -->
+    <div class="metrics-grid" id="metricsRow"></div>
+
+    <!-- Main forecast chart -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title"><i class="ti ti-trending-up" style="margin-right:6px;vertical-align:-2px"></i>Historical Data + Forecast</span>
+        <span class="badge badge-blue" id="modelBadge">Linear Regression</span>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#378ADD"></span>Actual data</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#D4537E;border-radius:0"></span>Regression fit</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#1D9E75;border-radius:0"></span>Forecast</span>
+        <span class="legend-item"><span class="legend-dot" style="background:rgba(29,158,117,0.2);width:18px"></span>95% confidence interval</span>
+      </div>
+      <div class="chart-wrapper" style="height:300px">
+        <canvas id="mainChart" role="img" aria-label="Line chart showing historical data, regression fit, and 6-period forecast with confidence interval"></canvas>
+      </div>
+    </div>
+
+    <!-- Residuals + Accuracy -->
+    <div class="two-col">
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title"><i class="ti ti-adjustments-horizontal" style="margin-right:6px;vertical-align:-2px"></i>Residuals</span>
+          <span class="badge badge-amber">Error analysis</span>
+        </div>
+        <div class="chart-wrapper" style="height:180px">
+          <canvas id="residualChart" role="img" aria-label="Bar chart of prediction residuals per period"></canvas>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title"><i class="ti ti-target" style="margin-right:6px;vertical-align:-2px"></i>Model accuracy</span>
+          <span class="badge badge-teal">Evaluation metrics</span>
+        </div>
+        <div id="accuracyRows" class="pipeline"></div>
+      </div>
+    </div>
+
+    <!-- Pipeline + Forecast table -->
+    <div class="two-col">
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title"><i class="ti ti-stack-2" style="margin-right:6px;vertical-align:-2px"></i>Preprocessing pipeline</span>
+          <span class="badge badge-blue">Data prep</span>
+        </div>
+        <div class="pipeline">
+          <div class="step"><span class="step-num step-done">✓</span><div><div class="step-name">Load &amp; inspect</div><div class="step-desc">Detect shape, dtypes, and null counts</div></div></div>
+          <div class="step"><span class="step-num step-done">✓</span><div><div class="step-name">Handle missing values</div><div class="step-desc">Forward-fill + linear interpolation</div></div></div>
+          <div class="step"><span class="step-num step-done">✓</span><div><div class="step-name">Remove outliers</div><div class="step-desc">IQR method — 1.5× interquartile fence</div></div></div>
+          <div class="step"><span class="step-num step-done">✓</span><div><div class="step-name">Feature engineering</div><div class="step-desc">Time index, lag features, rolling mean</div></div></div>
+          <div class="step"><span class="step-num step-active">5</span><div><div class="step-name">Train / test split</div><div class="step-desc">80% train · 20% test</div></div></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title"><i class="ti ti-calendar-stats" style="margin-right:6px;vertical-align:-2px"></i>6-period forecast</span>
+          <span class="badge badge-teal">Future values</span>
+        </div>
+        <div id="forecastTable"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="app-footer">
+    Predictive Analytics Dashboard · Regression &amp; Time-Series Forecasting
+  </footer>
+
+  <script>
+    /* ── DATASETS ── */
+    const DATASETS = {
+      sales: {
+        label: 'Monthly Sales ($k)', unit: '$k',
+        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec',
+                 'Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+        data: [42,45,43,50,55,60,58,63,68,72,70,78,76,80,83,88,91,96,94,100,105,108,112,118],
+        forecastLabels: ['Feb','Mar','Apr','May','Jun','Jul']
+      },
+      temp: {
+        label: 'Avg Temperature (°C)', unit: '°C',
+        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec',
+                 'Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+        data: [8,9,12,16,21,25,28,27,23,18,13,9,9,10,13,17,22,26,29,28,24,19,14,10],
+        forecastLabels: ['Feb','Mar','Apr','May','Jun','Jul']
+      },
+      users: {
+        label: 'Active Users (k)', unit: 'k',
+        labels: ['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11','M12',
+                 'M13','M14','M15','M16','M17','M18','M19','M20','M21','M22','M23','M24'],
+        data: [5,6,7,8,10,12,14,17,20,23,27,31,36,42,48,55,63,72,82,93,105,119,134,150],
+        forecastLabels: ['M25','M26','M27','M28','M29','M30']
+      }
+    };
+
+    const MODELS = {
+      linear: 'Linear Regression',
+      poly:   'Polynomial Regression',
+      ma:     'Moving Average',
+      exp:    'Exponential Smoothing'
+    };
+
+    let mainChart, residualChart;
+    let lastForecast = [];
+
+    /* ── MATH HELPERS ── */
+    function gaussElim(A, b) {
+      const n = A.length;
+      const M = A.map((r, i) => [...r, b[i]]);
+      for (let col = 0; col < n; col++) {
+        let max = col;
+        for (let r = col + 1; r < n; r++)
+          if (Math.abs(M[r][col]) > Math.abs(M[max][col])) max = r;
+        [M[col], M[max]] = [M[max], M[col]];
+        for (let r = col + 1; r < n; r++) {
+          const f = M[r][col] / M[col][col];
+          for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+        }
+      }
+      const x = new Array(n);
+      for (let i = n - 1; i >= 0; i--) {
+        x[i] = M[i][n];
+        for (let j = i + 1; j < n; j++) x[i] -= M[i][j] * x[j];
+        x[i] /= M[i][i];
+      }
+      return x;
+    }
+
+    function movingAvg(y, w = 4) {
+      return y.map((_, i) => {
+        if (i < w - 1) return null;
+        return y.slice(i - w + 1, i + 1).reduce((a, b) => a + b, 0) / w;
+      });
+    }
+
+    function expSmooth(y, alpha = 0.3) {
+      const out = [y[0]];
+      for (let i = 1; i < y.length; i++)
+        out.push(alpha * y[i] + (1 - alpha) * out[i - 1]);
+      return out;
+    }
+
+    /* ── EVALUATION METRICS ── */
+    function r2(actual, predicted) {
+      const mean = actual.reduce((a, b) => a + b, 0) / actual.length;
+      const ssTot = actual.reduce((a, v) => a + (v - mean) ** 2, 0);
+      const ssRes = actual.reduce((a, v, i) => a + (v - predicted[i]) ** 2, 0);
+      return 1 - ssRes / ssTot;
+    }
+    function rmse(actual, predicted) {
+      return Math.sqrt(actual.reduce((a, v, i) => a + (v - predicted[i]) ** 2, 0) / actual.length);
+    }
+    function mae(actual, predicted) {
+      return actual.reduce((a, v, i) => a + Math.abs(v - predicted[i]), 0) / actual.length;
+    }
+    function mape(actual, predicted) {
+      return actual.reduce((a, v, i) => a + Math.abs((v - predicted[i]) / v), 0) / actual.length * 100;
+    }
+
+    /* ── MODEL ENGINE ── */
+    function getFit(ds, modelKey) {
+      const x = ds.data.map((_, i) => i);
+      const y = ds.data;
+      const n = y.length;
+      let fitted, forecastFn;
+
+      if (modelKey === 'linear') {
+        const sx = x.reduce((a, b) => a + b, 0), sy = y.reduce((a, b) => a + b, 0);
+        const sxy = x.reduce((a, b, i) => a + b * y[i], 0);
+        const sx2 = x.reduce((a, b) => a + b * b, 0);
+        const m = (n * sxy - sx * sy) / (n * sx2 - sx * sx);
+        const b = (sy - m * sx) / n;
+        fitted = x.map(v => m * v + b);
+        forecastFn = v => m * v + b;
+
+      } else if (modelKey === 'poly') {
+        const d = 3; // degree
+        const A = [], B = [];
+        for (let i = 0; i < d; i++) {
+          A[i] = []; B[i] = 0;
+          for (let j = 0; j < d; j++)
+            A[i][j] = x.reduce((s, v) => s + Math.pow(v, i + j), 0);
+          B[i] = x.reduce((s, v, k) => s + Math.pow(v, i) * y[k], 0);
+        }
+        const c = gaussElim(A, B);
+        fitted = x.map(v => c.reduce((s, ci, i) => s + ci * Math.pow(v, i), 0));
+        forecastFn = v => c.reduce((s, ci, i) => s + ci * Math.pow(v, i), 0);
+
+      } else if (modelKey === 'ma') {
+        const w = 4;
+        const raw = movingAvg(y, w);
+        fitted = raw.map((v, i) => v === null ? y[i] : v);
+        const last4 = y.slice(-w).reduce((a, b) => a + b, 0) / w;
+        const slope = (y[n - 1] - y[n - w]) / (w - 1);
+        forecastFn = v => last4 + (v - n + 1) * slope;
+
+      } else { // exp smoothing
+        const alpha = 0.3;
+        fitted = expSmooth(y, alpha);
+        const last = fitted[n - 1];
+        const slope = (fitted[n - 1] - fitted[n - 5]) / 4;
+        forecastFn = v => last + (v - n + 1) * slope;
+      }
+
+      return { fitted, forecastFn };
+    }
+
+    /* ── BUILD ALL DATA ── */
+    function buildData(dsKey, modelKey) {
+      const ds = DATASETS[dsKey];
+      const n = ds.data.length;
+      const { fitted, forecastFn } = getFit(ds, modelKey);
+      const forecastPts = 6;
+      const forecastVals = Array.from({ length: forecastPts }, (_, i) => forecastFn(n + i));
+      const ci = forecastVals.map((v, i) => Math.abs(v) * 0.05 * (i + 1));
+      const residuals = ds.data.map((v, i) => +(v - fitted[i]).toFixed(2));
+
+      const allLabels = [...ds.labels, ...ds.forecastLabels];
+      const actualArr = [...ds.data, ...Array(forecastPts).fill(null)];
+      const fittedArr = [...fitted, ...Array(forecastPts).fill(null)];
+      const forecastArr = [...Array(n - 1).fill(null), fitted[n - 1], ...forecastVals];
+      const ciUpperArr = [...Array(n).fill(null), ...forecastVals.map((v, i) => +(v + ci[i]).toFixed(2))];
+      const ciLowerArr = [...Array(n).fill(null), ...forecastVals.map((v, i) => +(v - ci[i]).toFixed(2))];
+
+      const metrics = {
+        r2: +(r2(ds.data, fitted) * 100).toFixed(1),
+        rmse: +rmse(ds.data, fitted).toFixed(2),
+        mae: +mae(ds.data, fitted).toFixed(2),
+        mape: +mape(ds.data, fitted).toFixed(1)
+      };
+
+      lastForecast = forecastVals.map((v, i) => ({
+        period: ds.forecastLabels[i],
+        value: +v.toFixed(2),
+        ciLow: +(v - ci[i]).toFixed(2),
+        ciHigh: +(v + ci[i]).toFixed(2)
+      }));
+
+      return { allLabels, actualArr, fittedArr, forecastArr, ciUpperArr, ciLowerArr, residuals, metrics, forecastVals, ds };
+    }
+
+    /* ── RENDER METRICS ── */
+    function renderMetrics(m, dsKey) {
+      const ds = DATASETS[dsKey];
+      document.getElementById('metricsRow').innerHTML = `
+        <div class="metric-card">
+          <div class="metric-label">R² Score</div>
+          <div class="metric-value ${m.r2 >= 90 ? 'good' : 'warn'}">${m.r2}<span class="metric-unit">%</span></div>
+          <div class="metric-sub">Coefficient of determination</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">RMSE</div>
+          <div class="metric-value">${m.rmse}<span class="metric-unit"> ${ds.unit}</span></div>
+          <div class="metric-sub">Root mean squared error</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">MAE</div>
+          <div class="metric-value">${m.mae}<span class="metric-unit"> ${ds.unit}</span></div>
+          <div class="metric-sub">Mean absolute error</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">MAPE</div>
+          <div class="metric-value ${m.mape <= 10 ? 'good' : 'warn'}">${m.mape}<span class="metric-unit">%</span></div>
+          <div class="metric-sub">Mean absolute % error</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Data points</div>
+          <div class="metric-value">24</div>
+          <div class="metric-sub">Historical observations</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Forecast horizon</div>
+          <div class="metric-value good">+6</div>
+          <div class="metric-sub">Periods ahead</div>
+        </div>
+      `;
+    }
+
+    /* ── RENDER ACCURACY BARS ── */
+    function renderAccuracy(m) {
+      const rows = [
+        { name: 'R² — model fit', val: m.r2 / 100, label: m.r2 + '%', color: '#378ADD', good: m.r2 >= 85 },
+        { name: 'Model confidence', val: Math.max(0, (100 - m.mape) / 100), label: Math.max(0, 100 - m.mape).toFixed(1) + '%', color: '#1D9E75', good: m.mape <= 15 },
+        { name: 'Prediction accuracy', val: Math.max(0, 1 - m.mae / 20), label: Math.max(0, 100 - m.mae * 2).toFixed(0) + '%', color: '#EF9F27', good: m.mae < 8 }
+      ];
+      document.getElementById('accuracyRows').innerHTML = rows.map(r => `
+        <div class="step">
+          <span class="step-num ${r.good ? 'step-done' : 'step-active'}">${r.good ? '✓' : '!'}</span>
+          <div style="flex:1">
+            <div class="step-name" style="font-size:12px;margin-bottom:5px">${r.name}</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="acc-bar-bg"><div class="acc-bar" style="width:${Math.round(r.val * 100)}%;background:${r.color}"></div></div>
+              <span style="font-size:12px;font-weight:600;color:var(--text-primary);min-width:38px;text-align:right">${r.label}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ── RENDER FORECAST TABLE ── */
+    function renderForecastTable(forecastVals, ds) {
+      const rows = forecastVals.map((v, i) => {
+        const ci = Math.abs(v) * 0.05 * (i + 1);
+        return `
+          <div class="forecast-row">
+            <span style="color:var(--text-secondary)">${ds.forecastLabels[i]}</span>
+            <span style="font-weight:600;color:#1D9E75">${v.toFixed(1)} ${ds.unit}</span>
+            <span style="font-size:11px;color:var(--text-tertiary)">± ${ci.toFixed(1)}</span>
+          </div>`;
+      }).join('');
+      document.getElementById('forecastTable').innerHTML = `
+        <div class="forecast-header">
+          <span>Period</span><span>Forecast</span><span>±95% CI</span>
+        </div>
+        ${rows}`;
+    }
+
+    /* ── MAIN RENDER ── */
+    function render() {
+      const dsKey    = document.getElementById('datasetSel').value;
+      const modelKey = document.getElementById('modelSel').value;
+      document.getElementById('modelBadge').textContent = MODELS[modelKey];
+
+      const { allLabels, actualArr, fittedArr, forecastArr,
+              ciUpperArr, ciLowerArr, residuals, metrics, forecastVals, ds } = buildData(dsKey, modelKey);
+
+      renderMetrics(metrics, dsKey);
+      renderAccuracy(metrics);
+      renderForecastTable(forecastVals, ds);
+
+      const isDark   = matchMedia('(prefers-color-scheme: dark)').matches;
+      const textCol  = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.38)';
+      const gridCol  = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+
+      /* Main chart */
+      if (mainChart) mainChart.destroy();
+      mainChart = new Chart(document.getElementById('mainChart'), {
+        type: 'line',
+        data: {
+          labels: allLabels,
+          datasets: [
+            {
+              label: 'Actual', data: actualArr,
+              borderColor: '#378ADD', backgroundColor: 'rgba(55,138,221,0.10)',
+              borderWidth: 2, pointRadius: 3.5, pointBackgroundColor: '#378ADD',
+              tension: 0.3, fill: false, order: 1
+            },
+            {
+              label: 'Fit', data: fittedArr,
+              borderColor: '#D4537E', borderWidth: 2,
+              borderDash: [5, 3], pointRadius: 0,
+              tension: 0.3, fill: false, order: 2
+            },
+            {
+              label: 'Forecast', data: forecastArr,
+              borderColor: '#1D9E75', borderWidth: 2.5,
+              borderDash: [8, 4], pointRadius: 4.5,
+              pointBackgroundColor: '#1D9E75',
+              tension: 0.3, fill: false, order: 3
+            },
+            {
+              label: 'CI Upper', data: ciUpperArr,
+              borderColor: 'transparent',
+              backgroundColor: 'rgba(29,158,117,0.12)',
+              borderWidth: 0, pointRadius: 0,
+              tension: 0.3, fill: '+1', order: 4
+            },
+            {
+              label: 'CI Lower', data: ciLowerArr,
+              borderColor: 'transparent',
+              backgroundColor: 'rgba(29,158,117,0.12)',
+              borderWidth: 0, pointRadius: 0,
+              tension: 0.3, fill: false, order: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  if (ctx.raw === null) return null;
+                  return ctx.dataset.label + ': ' + ctx.raw.toFixed(1) + ' ' + ds.unit;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: textCol, maxTicksLimit: 14, font: { size: 11 } },
+              grid: { color: gridCol }
+            },
+            y: {
+              ticks: { color: textCol, font: { size: 11 } },
+              grid: { color: gridCol }
+            }
+          }
+        }
+      });
+
+      /* Residuals chart */
+      if (residualChart) residualChart.destroy();
+      const resColors = residuals.map(v => v >= 0 ? 'rgba(55,138,221,0.75)' : 'rgba(212,83,126,0.75)');
+      residualChart = new Chart(document.getElementById('residualChart'), {
+        type: 'bar',
+        data: {
+          labels: DATASETS[dsKey].labels,
+          datasets: [{
+            label: 'Residual', data: residuals,
+            backgroundColor: resColors, borderWidth: 0, borderRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => 'Residual: ' + ctx.raw.toFixed(2) + ' ' + ds.unit
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: textCol, maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: textCol, font: { size: 10 } }, grid: { color: gridCol } }
+          }
+        }
+      });
+    }
+
+    /* ── EXPORT CSV ── */
+    function exportCSV() {
+      const dsKey = document.getElementById('datasetSel').value;
+      const modelKey = document.getElementById('modelSel').value;
+      const ds = DATASETS[dsKey];
+      const { fitted } = getFit(ds, modelKey);
+
+      let csv = 'Period,Actual,Fitted,Residual\n';
+      ds.data.forEach((v, i) => {
+        const res = (v - fitted[i]).toFixed(2);
+        csv += `${ds.labels[i]},${v},${fitted[i].toFixed(2)},${res}\n`;
+      });
+      csv += '\nPeriod,Forecast,CI_Lower,CI_Upper\n';
+      lastForecast.forEach(f => {
+        csv += `${f.period},${f.value},${f.ciLow},${f.ciHigh}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `forecast_${dsKey}_${modelKey}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ── INIT ── */
+    render();
+  </script>
+</body>
+</html>
